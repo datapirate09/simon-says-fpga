@@ -1,79 +1,81 @@
-module game_tb;
+module game_controller(
+    input logic clk,
+    input logic rst,
+    input logic c1,
+    input logic c2,
+    input logic c3,
+    input logic c4,
+    output logic [3:0] player_leds,
+    output logic [3:0] seq_leds,
+    output logic is_correct,
+    output logic is_incorrect
+);
 
-    logic clk, rst, c1, c2, c3, c4;
-    logic [3:0] player_leds, seq_leds;
-    logic is_correct, is_incorrect;
+    logic out_c1, out_c2, out_c3, out_c4;
+    logic is_match, is_not_match;
+    logic write_new_code, start_seq, clear, load_next, incr_index;
+    logic seq_done;
+    logic [1:0] code, cur_code;
 
-    logic [3:0] expected_code;
-
-    game_controller dut(
+    user_inputs inputs(
         .clk(clk),
         .rst(rst),
         .c1(c1),
         .c2(c2),
         .c3(c3),
         .c4(c4),
-        .player_leds(player_leds),
-        .seq_leds(seq_leds),
+        .out_c1(out_c1),
+        .out_c2(out_c2),
+        .out_c3(out_c3),
+        .out_c4(out_c4),
+        .player_leds(player_leds)
+    );
+
+    game_fsm fsm(
+        .clk(clk),
+        .rst(rst),
+        .start_game(out_c1 | out_c2 | out_c3 | out_c4),
+        .is_match(is_match),
+        .seq_done(seq_done),
+        .is_not_match(is_not_match),
+        .write_new_code(write_new_code),
+        .start_seq(start_seq),
+        .clear(clear),
+        .load_next(load_next),
+        .incr_index(incr_index),
         .is_correct(is_correct),
         .is_incorrect(is_incorrect)
     );
 
-    always #5 clk = ~clk;
+    random_color_generator color_generator(
+        .clk(clk),
+        .rst(rst),
+        .load_next(load_next),
+        .clear(clear),
+        .out(code)
+    );
 
-    task automatic press_button(input logic [3:0] colour);
-        begin
-            case (colour)
-                4'b0001: c1 = 1'b1;
-                4'b0010: c2 = 1'b1;
-                4'b0100: c3 = 1'b1;
-                4'b1000: c4 = 1'b1;
-            endcase
+    code_store sequence_store(
+        .clk(clk),
+        .rst(rst),
+        .clear(clear),
+        .write_new_code(write_new_code),
+        .code(code),
+        .start_seq(start_seq),
+        .incr_index(incr_index),
+        .cur_code(cur_code),
+        .seq_done(seq_done),
+        .seq_leds(seq_leds)
+    );
 
-            repeat (20) @(posedge clk);
-
-            c1 = 0;
-            c2 = 0;
-            c3 = 0;
-            c4 = 0;
-
-            repeat (5) @(posedge clk);
-        end
-    endtask
-
-    initial begin
-        clk = 0;
-        rst = 1;
-        c1 = 0;
-        c2 = 0;
-        c3 = 0;
-        c4 = 0;
-
-        repeat (3) @(posedge clk);
-        rst = 0;
-
-        press_button(4'b0001);
-
-        for (int i = 0; i < 4; i++) begin
-
-            wait (seq_leds != 4'b0000);
-            expected_code = seq_leds;
-
-            if (i < 3) begin
-                press_button(expected_code);
-            end
-            else begin
-                case (expected_code)
-                    4'b0001: press_button(4'b0010);
-                    default: press_button(4'b0001);
-                endcase
-            end
-
-            wait (is_correct || is_incorrect);
-            repeat (2) @(posedge clk);
-        end
-
-        $finish;
-    end
+    code_compare comparator(
+        .cur_code(cur_code),
+        .c1(out_c1),
+        .c2(out_c2),
+        .c3(out_c3),
+        .c4(out_c4),
+        .is_match(is_match),
+        .is_not_match(is_not_match)
+    );
 
 endmodule

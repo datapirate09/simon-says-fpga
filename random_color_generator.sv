@@ -1,4 +1,5 @@
-module random_color_generator(input clk, input rst, input load_next, output logic [1:0] out);
+module random_color_generator(input clk, input rst, input load_next, 
+    input clear, output logic [1:0] out);
 
     logic [3:0] shift_reg_one;
     logic [3:0] shift_reg_two;
@@ -7,6 +8,10 @@ module random_color_generator(input clk, input rst, input load_next, output logi
     
     always_ff @ (posedge clk) begin
         if (rst) begin
+            shift_reg_one <= 4'b1001;
+            shift_reg_two <= 4'b0101;
+        end
+        else if (clear) begin
             shift_reg_one <= 4'b1001;
             shift_reg_two <= 4'b0101;
         end
