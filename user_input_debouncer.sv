@@ -10,7 +10,7 @@ module user_input_debouncer(input clk, input rst, input user_in, output logic de
         end
         else begin
             if (cur_in == user_in) begin
-                if (ctr == 12'd1000) begin
+                if (ctr == 12'd10) begin
                     ctr <= 12'd0;
                     debounced_out <= cur_in;
                 end

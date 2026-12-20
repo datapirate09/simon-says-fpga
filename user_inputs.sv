@@ -1,5 +1,6 @@
 module user_inputs(input clk, input rst, input c1, c2, c3, c4, 
-    output logic out_c1, out_c2, out_c3, out_c4);
+    output logic out_c1, out_c2, out_c3, out_c4,
+    output logic [3:0] player_leds);
 
     logic [3:0] inputs;
     logic [3:0] sync_out;
@@ -14,6 +15,8 @@ module user_inputs(input clk, input rst, input c1, c2, c3, c4,
     assign out_c2 = outputs[1];
     assign out_c3 = outputs[2];
     assign out_c4 = outputs[3];
+
+    assign player_leds = debounced_out;
 
     genvar i;
     for (i=0;i<4;i++) begin : user_input_gen_loop
